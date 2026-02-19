@@ -1,0 +1,42 @@
+{
+  "entry_node_id": "start",
+  "nodes": [
+    { "id": "start",             "type": "trigger",   "data": {} },
+    {
+      "id": "check_amount",
+      "type": "condition",
+      "data": {
+        "cases": [
+          {
+            "case_id": "high",
+            "expression": { "type": "comparison", "variable": "amount", "operator": ">", "literal": 200.0 }
+          }
+        ]
+      }
+    },
+    { "id": "require_document",  "type": "action",    "data": { "action_handler": "require_document", "params": {} } },
+    {
+      "id": "check_requester",
+      "type": "condition",
+      "data": {
+        "cases": [
+          {
+            "case_id": "executive",
+            "expression": { "type": "comparison", "variable": "is_executive", "operator": "==", "literal": true }
+          }
+        ]
+      }
+    },
+    { "id": "auto_approve_exec", "type": "action",    "data": { "action_handler": "auto_approve",     "params": {} } },
+    { "id": "manual_review",     "type": "action",    "data": { "action_handler": "manual_review",    "params": {} } },
+    { "id": "auto_approve_low",  "type": "action",    "data": { "action_handler": "auto_approve",     "params": {} } }
+  ],
+  "edges": [
+    { "from": "start",            "to": "check_amount",    "label": "next" },
+    { "from": "check_amount",     "to": "require_document", "label": "case:high" },
+    { "from": "check_amount",     "to": "auto_approve_low", "label": "else" },
+    { "from": "require_document", "to": "check_requester",  "label": "next" },
+    { "from": "check_requester",  "to": "auto_approve_exec","label": "case:executive" },
+    { "from": "check_requester",  "to": "manual_review",    "label": "else" }
+  ]
+}
