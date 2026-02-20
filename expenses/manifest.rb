@@ -37,7 +37,9 @@ module Expenses
     sig { override.params(event_payload: T::Hash[String, T.untyped]).returns(T::Hash[String, T.untyped]) }
     def prepare_context(event_payload)
       amount_cents = T.cast(event_payload["amount_cents"], T.nilable(Numeric)) || 0
-      event_payload.merge("amount" => amount_cents.to_f / 100.0)
+      
+      # returns a new merged hash. Similar to ...spread operator in JS
+      { **event_payload, "amount" => amount_cents.to_f / 100.0 }
     end
   end
 end

@@ -42,10 +42,12 @@ module Procurement
       requester    = T.cast(event_payload["requester"], T.nilable(String)) || ""
       prefix       = requester.split("@").first&.downcase || ""
 
-      event_payload.merge(
+      # returns a new merged hash. Similar to ...spread operator in JS
+      {
+        **event_payload,
         "amount"       => amount_cents.to_f / 100.0,
         "is_executive" => EXECUTIVES.include?(prefix)
-      )
+      }
     end
   end
 end
