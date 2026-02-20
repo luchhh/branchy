@@ -6,7 +6,7 @@ require_relative "workflow/commands/emit_event"
 require_relative "workflow/commands/inspect_workflow"
 require_relative "config/registry"
 
-module Listener
+module CLI
   extend T::Sig
 
   sig { params(args: T::Array[String]).void }
@@ -41,7 +41,7 @@ module Listener
       Workflow::Commands::InspectWorkflow.call(use_case: use_case, company_id: company_id)
 
     else
-      puts "Usage: listener.rb <command> [options]"
+      puts "Usage: cli.rb <command> [options]"
       puts "  emit    <event.json>"
       puts "  inspect --use-case <use_case> --company <id>"
       puts ""
@@ -60,4 +60,4 @@ module Listener
   private_class_method :extract_option
 end
 
-Listener.start(ARGV) if __FILE__ == $PROGRAM_NAME
+CLI.start(ARGV) if __FILE__ == $PROGRAM_NAME
