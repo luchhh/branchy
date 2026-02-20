@@ -24,8 +24,8 @@ ruby branchy.rb
 Runs an event payload through the matching workflow and prints the execution trace.
 
 ```
-branchy> emit expenses/data/expense_event.json
-branchy> emit procurement/data/purchase_event.json
+branchy> emit expenses/events/expense_event.json
+branchy> emit procurement/events/purchase_event.json
 ```
 
 The event file must include a `type` field (used to resolve the use case) and a `company_id` field (used to load the company's workflow graph):

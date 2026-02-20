@@ -10,10 +10,20 @@
           {
             "case_id": "large",
             "expression": {
-              "type": "comparison",
-              "variable": "amount",
-              "operator": ">",
-              "literal": 500.0
+              "type": "logical",
+              "operator": "AND",
+              "left": {
+                "type": "comparison",
+                "variable": "amount",
+                "operator": ">",
+                "literal": 500.0
+              },
+              "right": {
+                "type": "comparison",
+                "variable": "category",
+                "operator": "==",
+                "literal": "travel"
+              }
             }
           }
         ]
@@ -23,7 +33,7 @@
     { "id": "manual_review",    "type": "action", "data": { "action_handler": "manual_review",    "params": {} } }
   ],
   "edges": [
-    { "from": "start",        "to": "check_amount",    "label": "next" },
+    { "from": "start",        "to": "check_amount",     "label": "next" },
     { "from": "check_amount", "to": "notify_rejection", "label": "case:large" },
     { "from": "check_amount", "to": "manual_review",    "label": "else" }
   ]

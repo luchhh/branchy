@@ -14,55 +14,69 @@ class ExpensesEngineTest < Minitest::Test
     Workflow::Engine.new(manifest: Expenses::Manifest.new, graph: graph)
   end
 
-  def payload(amount_cents)
+  def payload(amount_cents, category: "travel")
     {
       "expense_id"   => "exp_test",
       "amount_cents" => amount_cents,
-      "category"     => "travel",
+      "category"     => category,
       "submitted_by" => "tester@example.com"
     }
   end
 
-  def run_silent(company_id, amount_cents)
+  def run_silent(company_id, amount_cents, category: "travel")
     trace = nil
-    capture_io { trace = engine(company_id).run(payload(amount_cents)) }
+    capture_io { trace = engine(company_id).run(payload(amount_cents, category: category)) }
     T.must(trace)
   end
 
-  # --- acme: auto-approves when amount > $100, else manual review ---
+  # --- acme: < $50 → auto_approve, < $200 → manual_review, else → notify_rejection ---
 
-  def test_acme_high_amount_routes_to_auto_approve
-    trace = run_silent("acme", 15_000) # $150
+  def test_acme_low_amount_auto_approves
+    trace = run_silent("acme", 3_000) # $30 — below $50
     assert trace.any? { |l| l.include?("auto_approve") }
+    refute trace.any? { |l| l.include?("manual_review") }
+    refute trace.any? { |l| l.include?("notify_rejection") }
+  end
+
+  def test_acme_medium_amount_routes_to_manual_review
+    trace = run_silent("acme", 10_000) # $100 — between $50 and $200
+    assert trace.any? { |l| l.include?("manual_review") }
+    refute trace.any? { |l| l.include?("auto_approve") }
+    refute trace.any? { |l| l.include?("notify_rejection") }
+  end
+
+  def test_acme_large_amount_routes_to_notify_rejection
+    trace = run_silent("acme", 30_000) # $300 — above $200
+    assert trace.any? { |l| l.include?("notify_rejection") }
+    refute trace.any? { |l| l.include?("auto_approve") }
     refute trace.any? { |l| l.include?("manual_review") }
   end
 
-  def test_acme_low_amount_routes_to_manual_review
-    trace = run_silent("acme", 5_000) # $50
-    assert trace.any? { |l| l.include?("manual_review") }
-    refute trace.any? { |l| l.include?("auto_approve") }
-  end
-
-  def test_acme_exact_boundary_falls_to_else
-    # $100.00 is not > 100.0, so routes to manual_review
-    trace = run_silent("acme", 10_000)
+  def test_acme_exact_low_boundary_falls_to_medium
+    trace = run_silent("acme", 5_000) # exactly $50 — not < 50, so case:medium
     assert trace.any? { |l| l.include?("manual_review") }
   end
 
   def test_acme_trace_has_three_steps
-    assert_equal 3, run_silent("acme", 15_000).length
+    assert_equal 3, run_silent("acme", 3_000).length
   end
 
-  # --- globex: rejects when amount > $500, else manual review ---
+  # --- globex: rejects when amount > $500 AND category == travel, else manual review ---
 
-  def test_globex_large_amount_routes_to_notify_rejection
-    trace = run_silent("globex", 60_000) # $600
+  def test_globex_large_travel_routes_to_notify_rejection
+    trace = run_silent("globex", 60_000, category: "travel") # $600, travel — both conditions true
     assert trace.any? { |l| l.include?("notify_rejection") }
     refute trace.any? { |l| l.include?("manual_review") }
   end
 
-  def test_globex_moderate_amount_routes_to_manual_review
-    trace = run_silent("globex", 15_000) # $150
+  def test_globex_large_non_travel_falls_to_manual_review
+    trace = run_silent("globex", 60_000, category: "equipment") # $600, not travel — AND is false
+    assert trace.any? { |l| l.include?("manual_review") }
+    refute trace.any? { |l| l.include?("notify_rejection") }
+  end
+
+  def test_globex_moderate_amount_falls_to_manual_review
+    trace = run_silent("globex", 15_000) # $150, travel — amount condition false
     assert trace.any? { |l| l.include?("manual_review") }
     refute trace.any? { |l| l.include?("notify_rejection") }
   end
@@ -74,9 +88,9 @@ class ExpensesEngineTest < Minitest::Test
   # --- multi-tenant: same payload, different outcomes ---
 
   def test_acme_and_globex_diverge_on_same_payload
-    # $150 — acme auto-approves it, globex sends it to manual review
-    trace_acme   = run_silent("acme",   15_000)
-    trace_globex = run_silent("globex", 15_000)
+    # $30 + travel — acme auto-approves (< $50), globex sends to manual review (not > $500)
+    trace_acme   = run_silent("acme",   3_000, category: "travel")
+    trace_globex = run_silent("globex", 3_000, category: "travel")
 
     assert trace_acme.any?   { |l| l.include?("auto_approve") }
     assert trace_globex.any? { |l| l.include?("manual_review") }

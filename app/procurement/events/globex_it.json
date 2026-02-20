@@ -1,0 +1,10 @@
+{
+  "type":         "purchase_requested",
+  "company_id":   "globex",
+  "purchase_id":  "pur_002",
+  "amount_cents": 25000,
+  "category":     "equipment",
+  "requester":    "it@globex.com",
+  "description":  "New computers for the engineering floor",
+  "submitted_at": "2026-02-01T10:00:00Z"
+}

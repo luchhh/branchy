@@ -1,30 +1,41 @@
 {
   "entry_node_id": "start",
   "nodes": [
-    { "id": "start",         "type": "trigger",   "data": {} },
+    { "id": "start",            "type": "trigger",   "data": {} },
     {
       "id": "check_amount",
       "type": "condition",
       "data": {
         "cases": [
           {
-            "case_id": "high",
+            "case_id": "low",
             "expression": {
               "type": "comparison",
               "variable": "amount",
-              "operator": ">",
-              "literal": 100.0
+              "operator": "<",
+              "literal": 50.0
+            }
+          },
+          {
+            "case_id": "medium",
+            "expression": {
+              "type": "comparison",
+              "variable": "amount",
+              "operator": "<",
+              "literal": 200.0
             }
           }
         ]
       }
     },
-    { "id": "auto_approve",  "type": "action", "data": { "action_handler": "auto_approve",  "params": {} } },
-    { "id": "manual_review", "type": "action", "data": { "action_handler": "manual_review", "params": {} } }
+    { "id": "auto_approve",    "type": "action", "data": { "action_handler": "auto_approve",    "params": {} } },
+    { "id": "manual_review",   "type": "action", "data": { "action_handler": "manual_review",   "params": {} } },
+    { "id": "notify_rejection","type": "action", "data": { "action_handler": "notify_rejection", "params": {} } }
   ],
   "edges": [
-    { "from": "start",        "to": "check_amount",  "label": "next" },
-    { "from": "check_amount", "to": "auto_approve",  "label": "case:high" },
-    { "from": "check_amount", "to": "manual_review", "label": "else" }
+    { "from": "start",        "to": "check_amount",    "label": "next" },
+    { "from": "check_amount", "to": "auto_approve",    "label": "case:low" },
+    { "from": "check_amount", "to": "manual_review",   "label": "case:medium" },
+    { "from": "check_amount", "to": "notify_rejection","label": "else" }
   ]
 }
