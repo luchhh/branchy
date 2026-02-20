@@ -1,4 +1,6 @@
 {
+  "type":         "purchase_requested",
+  "company_id":   "globex",
   "purchase_id":  "pur_001",
   "amount_cents": 35000,
   "category":     "equipment",

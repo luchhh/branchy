@@ -12,53 +12,31 @@ require_relative "procurement/manifest"
 module Listener
   extend T::Sig
 
-  MANIFEST_REGISTRY = T.let(
+  # Maps event type → use case configuration
+  EVENT_TYPE_REGISTRY = T.let(
     {
-      "expense_approval"  => Expenses::Manifest,
-      "purchase_approval" => Procurement::Manifest
+      "expense_submitted"  => { manifest: Expenses::Manifest,    workflows_dir: File.expand_path("expenses/workflows",    __dir__) },
+      "purchase_requested" => { manifest: Procurement::Manifest, workflows_dir: File.expand_path("procurement/workflows", __dir__) }
     }.freeze,
-    T::Hash[String, T.class_of(Workflow::Manifest)]
+    T::Hash[String, T::Hash[Symbol, T.untyped]]
   )
 
-  WORKFLOWS_REGISTRY = T.let(
+  # Maps use case name → use case configuration (for inspect)
+  USE_CASE_REGISTRY = T.let(
     {
-      "expense_approval"  => File.expand_path("expenses/workflows",    __dir__),
-      "purchase_approval" => File.expand_path("procurement/workflows", __dir__)
+      "expense_approval"  => { manifest: Expenses::Manifest,    workflows_dir: File.expand_path("expenses/workflows",    __dir__) },
+      "purchase_approval" => { manifest: Procurement::Manifest, workflows_dir: File.expand_path("procurement/workflows", __dir__) }
     }.freeze,
-    T::Hash[String, String]
+    T::Hash[String, T::Hash[Symbol, T.untyped]]
   )
 
   sig { params(args: T::Array[String]).void }
   def self.start(args)
-    use_case = args[0]
-    if use_case.nil? || !MANIFEST_REGISTRY.key?(use_case)
-      puts "Usage: listener.rb <use_case> <command> [options]"
-      puts "  use_cases : #{MANIFEST_REGISTRY.keys.join(", ")}"
-      puts "  commands  : inspect --company <id>"
-      puts "              emit    --company <id> <event.json>"
-      exit 1
-    end
-
-    command = args[1]
-    if command.nil?
-      puts "Error: missing command. Use 'inspect' or 'emit'."
-      exit 1
-    end
-
-    company_id = extract_option(args, "--company")
-    if company_id.nil?
-      puts "Error: missing --company <id>"
-      exit 1
-    end
-
-    manifest_class = MANIFEST_REGISTRY.fetch(use_case)
-    workflows_dir  = WORKFLOWS_REGISTRY.fetch(use_case)
+    command = args[0]
 
     case command
-    when "inspect"
-      run_inspect(manifest_class: manifest_class, workflows_dir: workflows_dir, company_id: company_id)
     when "emit"
-      event_path = args.last
+      event_path = args[1]
       if event_path.nil?
         puts "Error: missing event file argument"
         exit 1
@@ -67,38 +45,60 @@ module Listener
         puts "Error: event file not found: #{event_path}"
         exit 1
       end
-      run_emit(manifest_class: manifest_class, workflows_dir: workflows_dir, company_id: company_id, event_path: event_path)
+      run_emit(event_path: event_path)
+
+    when "inspect"
+      use_case   = extract_option(args, "--use-case")
+      company_id = extract_option(args, "--company")
+
+      if use_case.nil?
+        puts "Error: missing --use-case. Known: #{USE_CASE_REGISTRY.keys.join(", ")}"
+        exit 1
+      end
+      if company_id.nil?
+        puts "Error: missing --company <id>"
+        exit 1
+      end
+      unless USE_CASE_REGISTRY.key?(use_case)
+        puts "Error: unknown use case #{use_case.inspect}. Known: #{USE_CASE_REGISTRY.keys.join(", ")}"
+        exit 1
+      end
+      run_inspect(use_case: use_case, company_id: company_id)
+
     else
-      puts "Error: unknown command #{command.inspect}. Use 'inspect' or 'emit'."
+      puts "Usage: listener.rb <command> [options]"
+      puts "  emit    <event.json>"
+      puts "  inspect --use-case <use_case> --company <id>"
+      puts ""
+      puts "  event types : #{EVENT_TYPE_REGISTRY.keys.join(", ")}"
+      puts "  use cases   : #{USE_CASE_REGISTRY.keys.join(", ")}"
       exit 1
     end
   end
 
-  sig do
-    params(
-      manifest_class: T.class_of(Workflow::Manifest),
-      workflows_dir: String,
-      company_id: String
-    ).void
-  end
-  def self.run_inspect(manifest_class:, workflows_dir:, company_id:)
-    loader  = Workflow::Graph::Loader.new(File.join(workflows_dir, "#{company_id}.json"))
-    printer = Workflow::Printer.new(nodes: loader.nodes, edges: loader.edges)
-    puts "\nWorkflow: #{company_id}  [#{manifest_class.name}]"
-    puts "#{"─" * 40}"
-    printer.print_structure
-  end
+  sig { params(event_path: String).void }
+  def self.run_emit(event_path:)
+    payload    = T.cast(JSON.parse(File.read(event_path)), T::Hash[String, T.untyped])
+    event_type = T.cast(payload["type"], T.nilable(String))
+    company_id = T.cast(payload["company_id"], T.nilable(String))
 
-  sig do
-    params(
-      manifest_class: T.class_of(Workflow::Manifest),
-      workflows_dir: String,
-      company_id: String,
-      event_path: String
-    ).void
-  end
-  def self.run_emit(manifest_class:, workflows_dir:, company_id:, event_path:)
-    payload = T.cast(JSON.parse(File.read(event_path)), T::Hash[String, T.untyped])
+    if event_type.nil?
+      puts "Error: event file must include a \"type\" field"
+      exit 1
+    end
+    if company_id.nil?
+      puts "Error: event file must include a \"company_id\" field"
+      exit 1
+    end
+    unless EVENT_TYPE_REGISTRY.key?(event_type)
+      puts "Error: unknown event type #{event_type.inspect}. Known: #{EVENT_TYPE_REGISTRY.keys.join(", ")}"
+      exit 1
+    end
+
+    config         = EVENT_TYPE_REGISTRY.fetch(event_type)
+    manifest_class = T.cast(config[:manifest],      T.class_of(Workflow::Manifest))
+    workflows_dir  = T.cast(config[:workflows_dir], String)
+
     engine  = Workflow::Engine.new(
       manifest:           manifest_class.new,
       company_id:         company_id,
@@ -107,10 +107,22 @@ module Listener
     trace   = engine.run(payload)
     loader  = Workflow::Graph::Loader.new(File.join(workflows_dir, "#{company_id}.json"))
     printer = Workflow::Printer.new(nodes: loader.nodes, edges: loader.edges)
-    puts "\nWorkflow: #{company_id}  [#{manifest_class.name}]"
-    puts "Event:    #{event_path}"
+    puts "\nEvent:    #{event_type}  [company: #{company_id}]"
+    puts "Workflow: #{manifest_class.name}"
     puts "#{"─" * 40}"
     printer.print_trace(trace)
+  end
+
+  sig { params(use_case: String, company_id: String).void }
+  def self.run_inspect(use_case:, company_id:)
+    config        = USE_CASE_REGISTRY.fetch(use_case)
+    workflows_dir = T.cast(config[:workflows_dir], String)
+
+    loader  = Workflow::Graph::Loader.new(File.join(workflows_dir, "#{company_id}.json"))
+    printer = Workflow::Printer.new(nodes: loader.nodes, edges: loader.edges)
+    puts "\nWorkflow: #{use_case}  [company: #{company_id}]"
+    puts "#{"─" * 40}"
+    printer.print_structure
   end
 
   sig { params(args: T::Array[String], flag: String).returns(T.nilable(String)) }
@@ -119,7 +131,7 @@ module Listener
     idx ? args[idx + 1] : nil
   end
 
-  private_class_method :run_inspect, :run_emit, :extract_option
+  private_class_method :run_emit, :run_inspect, :extract_option
 end
 
 Listener.start(ARGV) if __FILE__ == $PROGRAM_NAME

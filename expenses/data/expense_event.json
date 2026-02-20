@@ -1,8 +1,10 @@
 {
-  "expense_id":    "exp_001",
-  "amount_cents":  15000,
-  "category":      "travel",
-  "submitted_by":  "alice@acme.com",
-  "description":   "Team offsite in Barcelona",
-  "submitted_at":  "2026-01-15T09:30:00Z"
+  "type":         "expense_submitted",
+  "company_id":   "acme",
+  "expense_id":   "exp_001",
+  "amount_cents": 15000,
+  "category":     "travel",
+  "submitted_by": "alice@acme.com",
+  "description":  "Team offsite in Barcelona",
+  "submitted_at": "2026-01-15T09:30:00Z"
 }
