@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
-require "expenses/manifest"
+require "app/expenses/manifest"
 
 class ExpensesManifestTest < Minitest::Test
   def manifest

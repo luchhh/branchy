@@ -2,12 +2,12 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
-require "workflows/engine"
-require "workflows/graph/repository"
-require "expenses/manifest"
+require "app/workflows/engine"
+require "app/workflows/graph/repository"
+require "app/expenses/manifest"
 
 class ExpensesEngineTest < Minitest::Test
-  WORKFLOWS_DIR = File.expand_path("../../expenses/workflows", __dir__)
+  WORKFLOWS_DIR = File.expand_path("../../app/expenses/workflows", __dir__)
 
   def engine(company_id)
     graph = Workflow::Graph::Repository.new(WORKFLOWS_DIR).by_company_id(company_id)

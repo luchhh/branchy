@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
-require "workflows/printer"
+require "app/workflows/printer"
 
 class PrinterTest < Minitest::Test
   Node       = Workflow::Graph::Node

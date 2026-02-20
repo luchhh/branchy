@@ -2,8 +2,8 @@
 # frozen_string_literal: true
 
 require "sorbet-runtime"
-require_relative "workflows/commands/emit_event"
-require_relative "workflows/commands/inspect_workflow"
+require_relative "app/workflows/commands/emit_event"
+require_relative "app/workflows/commands/inspect_workflow"
 require_relative "config/registry"
 
 module CLI

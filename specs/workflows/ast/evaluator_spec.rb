@@ -2,14 +2,14 @@
 # frozen_string_literal: true
 
 require_relative "../../test_helper"
-require "workflows/ast/evaluator"
-require "workflows/ast/nodes/expression"
-require "workflows/ast/nodes/comparison"
-require "workflows/ast/nodes/logical"
-require "workflows/ast/values/variable"
-require "workflows/ast/values/literal"
-require "workflows/ast/operators/operator"
-require "workflows/ast/operators/logical_operator"
+require "app/workflows/ast/evaluator"
+require "app/workflows/ast/nodes/expression"
+require "app/workflows/ast/nodes/comparison"
+require "app/workflows/ast/nodes/logical"
+require "app/workflows/ast/values/variable"
+require "app/workflows/ast/values/literal"
+require "app/workflows/ast/operators/operator"
+require "app/workflows/ast/operators/logical_operator"
 
 class EvaluatorTest < Minitest::Test
   Expression = Workflow::AST::Expression

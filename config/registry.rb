@@ -2,8 +2,8 @@
 # frozen_string_literal: true
 
 require "sorbet-runtime"
-require_relative "../expenses/manifest"
-require_relative "../procurement/manifest"
+require_relative "../app/expenses/manifest"
+require_relative "../app/procurement/manifest"
 
 module Registry
   # Maps event type → manifest + workflows directory.
@@ -12,11 +12,11 @@ module Registry
     {
       "expense_submitted"  => {
         manifest:      Expenses::Manifest,
-        workflows_dir: File.expand_path("../expenses/workflows",    __dir__)
+        workflows_dir: File.expand_path("../app/expenses/workflows",    __dir__)
       },
       "purchase_requested" => {
         manifest:      Procurement::Manifest,
-        workflows_dir: File.expand_path("../procurement/workflows", __dir__)
+        workflows_dir: File.expand_path("../app/procurement/workflows", __dir__)
       }
     }.freeze,
     T::Hash[String, T::Hash[Symbol, T.untyped]]
@@ -28,11 +28,11 @@ module Registry
     {
       "expense_approval"  => {
         manifest:      Expenses::Manifest,
-        workflows_dir: File.expand_path("../expenses/workflows",    __dir__)
+        workflows_dir: File.expand_path("../app/expenses/workflows",    __dir__)
       },
       "purchase_approval" => {
         manifest:      Procurement::Manifest,
-        workflows_dir: File.expand_path("../procurement/workflows", __dir__)
+        workflows_dir: File.expand_path("../app/procurement/workflows", __dir__)
       }
     }.freeze,
     T::Hash[String, T::Hash[Symbol, T.untyped]]

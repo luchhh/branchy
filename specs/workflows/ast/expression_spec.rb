@@ -2,9 +2,9 @@
 # frozen_string_literal: true
 
 require_relative "../../test_helper"
-require "workflows/ast/nodes/expression"
-require "workflows/ast/nodes/comparison"
-require "workflows/ast/nodes/logical"
+require "app/workflows/ast/nodes/expression"
+require "app/workflows/ast/nodes/comparison"
+require "app/workflows/ast/nodes/logical"
 
 class ExpressionTest < Minitest::Test
   Expression     = Workflow::AST::Expression

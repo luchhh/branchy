@@ -2,12 +2,12 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
-require "workflows/engine"
-require "workflows/graph/repository"
-require "procurement/manifest"
+require "app/workflows/engine"
+require "app/workflows/graph/repository"
+require "app/procurement/manifest"
 
 class ProcurementEngineTest < Minitest::Test
-  WORKFLOWS_DIR = File.expand_path("../../procurement/workflows", __dir__)
+  WORKFLOWS_DIR = File.expand_path("../../app/procurement/workflows", __dir__)
 
   def engine
     graph = Workflow::Graph::Repository.new(WORKFLOWS_DIR).by_company_id("globex")

@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 require_relative "../../test_helper"
-require "workflows/graph/repository"
+require "app/workflows/graph/repository"
 
 class RepositoryTest < Minitest::Test
   require "tmpdir"

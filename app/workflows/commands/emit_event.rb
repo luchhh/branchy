@@ -6,7 +6,7 @@ require "json"
 require_relative "../engine"
 require_relative "../printer"
 require_relative "../graph/repository"
-require_relative "../../config/registry"
+require_relative "../../../config/registry"
 
 module Workflow
   module Commands
