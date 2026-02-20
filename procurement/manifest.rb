@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 require "sorbet-runtime"
-require_relative "../workflow/manifest"
+require_relative "../workflows/manifest"
 require_relative "handlers/auto_approve"
 require_relative "handlers/require_document"
 require_relative "handlers/manual_review"

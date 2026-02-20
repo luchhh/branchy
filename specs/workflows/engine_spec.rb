@@ -2,8 +2,8 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
-require "workflow/engine"
-require "workflow/graph/repository"
+require "workflows/engine"
+require "workflows/graph/repository"
 
 class EngineTest < Minitest::Test
   require "tmpdir"

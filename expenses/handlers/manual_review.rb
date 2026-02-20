@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 require "sorbet-runtime"
-require_relative "../../workflow/handler"
+require_relative "../../workflows/handler"
 
 module Expenses
   module Handlers

@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
-require "workflow/validator"
+require "workflows/validator"
 
 class ValidatorTest < Minitest::Test
   Node     = Workflow::Graph::Node
