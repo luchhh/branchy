@@ -3,17 +3,15 @@
 
 require_relative "../test_helper"
 require "workflow/engine"
+require "workflow/graph/repository"
 require "procurement/manifest"
 
 class ProcurementEngineTest < Minitest::Test
   WORKFLOWS_DIR = File.expand_path("../../procurement/workflows", __dir__)
 
   def engine
-    Workflow::Engine.new(
-      manifest:           Procurement::Manifest.new,
-      company_id:         "globex",
-      workflows_base_dir: WORKFLOWS_DIR
-    )
+    graph = Workflow::Graph::Repository.new(WORKFLOWS_DIR).by_company_id("globex")
+    Workflow::Engine.new(manifest: Procurement::Manifest.new, graph: graph)
   end
 
   def payload(amount_cents:, requester: "alice@globex.com")

@@ -3,6 +3,7 @@
 
 require_relative "../test_helper"
 require "workflow/engine"
+require "workflow/graph/repository"
 
 class EngineTest < Minitest::Test
   require "tmpdir"
@@ -76,11 +77,8 @@ class EngineTest < Minitest::Test
     CALLS.clear
     @dir = Dir.mktmpdir
     File.write(File.join(@dir, "acme.json"), JSON.dump(WORKFLOW))
-    @engine = Workflow::Engine.new(
-      manifest:          StubManifest.new,
-      company_id:        "acme",
-      workflows_base_dir: @dir
-    )
+    graph   = Workflow::Graph::Repository.new(@dir).by_company_id("acme")
+    @engine = Workflow::Engine.new(manifest: StubManifest.new, graph: graph)
   end
 
   def teardown
@@ -135,9 +133,9 @@ class EngineTest < Minitest::Test
   # -- Validation --------------------------------------------------------------
 
   def test_invalid_workflow_raises
-    File.write(File.join(@dir, "acme.json"), JSON.dump(
-      WORKFLOW.merge("entry_node_id" => "nonexistent")
-    ))
-    assert_raises(ArgumentError) { @engine.run({ "amount" => 1 }) }
+    File.write(File.join(@dir, "acme.json"), JSON.dump(WORKFLOW.merge("entry_node_id" => "nonexistent")))
+    graph  = Workflow::Graph::Repository.new(@dir).by_company_id("acme")
+    engine = Workflow::Engine.new(manifest: StubManifest.new, graph: graph)
+    assert_raises(ArgumentError) { engine.run({ "amount" => 1 }) }
   end
 end

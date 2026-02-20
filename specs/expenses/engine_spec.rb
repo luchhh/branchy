@@ -3,17 +3,15 @@
 
 require_relative "../test_helper"
 require "workflow/engine"
+require "workflow/graph/repository"
 require "expenses/manifest"
 
 class ExpensesEngineTest < Minitest::Test
   WORKFLOWS_DIR = File.expand_path("../../expenses/workflows", __dir__)
 
   def engine(company_id)
-    Workflow::Engine.new(
-      manifest:           Expenses::Manifest.new,
-      company_id:         company_id,
-      workflows_base_dir: WORKFLOWS_DIR
-    )
+    graph = Workflow::Graph::Repository.new(WORKFLOWS_DIR).by_company_id(company_id)
+    Workflow::Engine.new(manifest: Expenses::Manifest.new, graph: graph)
   end
 
   def payload(amount_cents)

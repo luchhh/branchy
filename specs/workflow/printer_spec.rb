@@ -5,35 +5,36 @@ require_relative "../test_helper"
 require "workflow/printer"
 
 class PrinterTest < Minitest::Test
-  Node    = Workflow::Graph::Node
-  Edge    = Workflow::Graph::Edge
-  Printer = Workflow::Printer
+  Node       = Workflow::Graph::Node
+  Edge       = Workflow::Graph::Edge
+  Definition = Workflow::Graph::Definition
+  Printer    = Workflow::Printer
 
-  def nodes
-    [
-      Node.new(id: "start",         type: "trigger",   data: {}),
-      Node.new(id: "check",         type: "condition", data: {
-        "cases" => [{
-          "case_id"    => "high",
-          "expression" => { "type" => "comparison", "variable" => "amount",
-                            "operator" => ">", "literal" => 100.0 }
-        }]
-      }),
-      Node.new(id: "auto_approve",  type: "action", data: { "action_handler" => "auto_approve",  "params" => {} }),
-      Node.new(id: "manual_review", type: "action", data: { "action_handler" => "manual_review", "params" => {} })
-    ]
-  end
-
-  def edges
-    [
-      Edge.new(from: "start", to: "check",         label: "next"),
-      Edge.new(from: "check", to: "auto_approve",  label: "case:high"),
-      Edge.new(from: "check", to: "manual_review", label: "else")
-    ]
+  def graph
+    Definition.new(
+      nodes: [
+        Node.new(id: "start",         type: "trigger",   data: {}),
+        Node.new(id: "check",         type: "condition", data: {
+          "cases" => [{
+            "case_id"    => "high",
+            "expression" => { "type" => "comparison", "variable" => "amount",
+                              "operator" => ">", "literal" => 100.0 }
+          }]
+        }),
+        Node.new(id: "auto_approve",  type: "action", data: { "action_handler" => "auto_approve",  "params" => {} }),
+        Node.new(id: "manual_review", type: "action", data: { "action_handler" => "manual_review", "params" => {} })
+      ],
+      edges: [
+        Edge.new(from: "start", to: "check",         label: "next"),
+        Edge.new(from: "check", to: "auto_approve",  label: "case:high"),
+        Edge.new(from: "check", to: "manual_review", label: "else")
+      ],
+      entry_node_id: "start"
+    )
   end
 
   def printer
-    Printer.new(nodes: nodes, edges: edges)
+    Printer.new(graph: graph)
   end
 
   # --- print_structure: node labels ---
@@ -97,12 +98,13 @@ class PrinterTest < Minitest::Test
       Edge.new(from: "gate",  to: "act",    label: "case:both"),
       Edge.new(from: "gate",  to: "fallbk", label: "else")
     ]
-    p = Printer.new(nodes: [entry, gate, act, fallbk], edges: es)
+    g = Definition.new(nodes: [entry, gate, act, fallbk], edges: es, entry_node_id: "start")
+    p = Printer.new(graph: g)
     assert_output(/x > 1 AND y < 10/) { p.print_structure }
   end
 
   def test_print_structure_no_trigger_node_prints_message
-    p = Printer.new(nodes: [], edges: [])
+    p = Printer.new(graph: Definition.new(nodes: [], edges: [], entry_node_id: ""))
     assert_output(/no trigger/) { p.print_structure }
   end
 

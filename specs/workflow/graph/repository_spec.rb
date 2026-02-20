@@ -2,10 +2,10 @@
 # frozen_string_literal: true
 
 require_relative "../../test_helper"
-require "workflow/graph/loader"
+require "workflow/graph/repository"
 
-class LoaderTest < Minitest::Test
-  require "tempfile"
+class RepositoryTest < Minitest::Test
+  require "tmpdir"
   require "json"
 
   WORKFLOW = {
@@ -22,49 +22,55 @@ class LoaderTest < Minitest::Test
   }.freeze
 
   def setup
-    @file = Tempfile.new(["workflow", ".json"])
-    @file.write(JSON.dump(WORKFLOW))
-    @file.flush
-    @loader = Workflow::Graph::Loader.new(@file.path)
+    @dir  = Dir.mktmpdir
+    File.write(File.join(@dir, "acme.json"), JSON.dump(WORKFLOW))
+    @repo = Workflow::Graph::Repository.new(@dir)
   end
 
   def teardown
-    @file.close
-    @file.unlink
+    FileUtils.rm_rf(@dir)
   end
 
-  # --- entry_node_id ---
+  def graph
+    @graph ||= @repo.by_company_id("acme")
+  end
+
+  # --- returns a Definition ---
+
+  def test_returns_definition
+    assert_instance_of Workflow::Graph::Definition, graph
+  end
 
   def test_entry_node_id
-    assert_equal "start", @loader.entry_node_id
+    assert_equal "start", graph.entry_node_id
   end
 
   # --- nodes ---
 
   def test_nodes_count
-    assert_equal 3, @loader.nodes.length
+    assert_equal 3, graph.nodes.length
   end
 
   def test_node_ids
-    assert_equal ["start", "check", "finish"], @loader.nodes.map(&:id)
+    assert_equal ["start", "check", "finish"], graph.nodes.map(&:id)
   end
 
   def test_node_types
-    assert_equal ["trigger", "condition", "action"], @loader.nodes.map(&:type)
+    assert_equal ["trigger", "condition", "action"], graph.nodes.map(&:type)
   end
 
   def test_node_data_is_hash
-    assert_instance_of Hash, @loader.nodes.first.data
+    assert_instance_of Hash, graph.nodes.first.data
   end
 
   # --- edges ---
 
   def test_edges_count
-    assert_equal 2, @loader.edges.length
+    assert_equal 2, graph.edges.length
   end
 
   def test_edge_from_to_label
-    edge = @loader.edges.first
+    edge = graph.edges.first
     assert_equal "start", edge.from
     assert_equal "check", edge.to
     assert_equal "next",  edge.label
@@ -73,16 +79,11 @@ class LoaderTest < Minitest::Test
   # --- error cases ---
 
   def test_missing_file_raises
-    assert_raises(Errno::ENOENT) { Workflow::Graph::Loader.new("/no/such/file.json").nodes }
+    assert_raises(Errno::ENOENT) { @repo.by_company_id("unknown") }
   end
 
   def test_malformed_json_raises
-    bad = Tempfile.new(["bad", ".json"])
-    bad.write("not valid json {{{")
-    bad.flush
-    assert_raises(JSON::ParserError) { Workflow::Graph::Loader.new(bad.path).nodes }
-  ensure
-    bad.close
-    bad.unlink
+    File.write(File.join(@dir, "bad.json"), "not valid json {{{")
+    assert_raises(JSON::ParserError) { @repo.by_company_id("bad") }
   end
 end

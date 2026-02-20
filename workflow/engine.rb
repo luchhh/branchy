@@ -4,8 +4,7 @@
 require "sorbet-runtime"
 require_relative "manifest"
 require_relative "validator"
-require_relative "printer"
-require_relative "graph/loader"
+require_relative "graph/definition"
 require_relative "ast/nodes/expression"
 require_relative "ast/evaluator"
 
@@ -13,22 +12,17 @@ module Workflow
   class Engine
     extend T::Sig
 
-    sig { params(manifest: Manifest, company_id: String, workflows_base_dir: String).void }
-    def initialize(manifest:, company_id:, workflows_base_dir:)
-      @manifest          = T.let(manifest,          Manifest)
-      @company_id        = T.let(company_id,        String)
-      @workflows_base_dir = T.let(workflows_base_dir, String)
+    sig { params(manifest: Manifest, graph: Graph::Definition).void }
+    def initialize(manifest:, graph:)
+      @manifest = T.let(manifest, Manifest)
+      @graph    = T.let(graph,    Graph::Definition)
     end
 
-    # Runs the workflow for the given event payload.
-    # Returns the execution trace as an array of step descriptions.
     sig { params(event_payload: T::Hash[String, T.untyped]).returns(T::Array[String]) }
     def run(event_payload)
-      path   = File.join(@workflows_base_dir, "#{@company_id}.json")
-      loader = Graph::Loader.new(path)
-      nodes  = loader.nodes
-      edges  = loader.edges
-      entry  = loader.entry_node_id
+      nodes = @graph.nodes
+      edges = @graph.edges
+      entry = @graph.entry_node_id
 
       validator = Validator.new(nodes: nodes, edges: edges, manifest: @manifest, entry_node_id: entry)
       raise ArgumentError, "Invalid workflow: #{validator.errors.join("; ")}" unless validator.valid?

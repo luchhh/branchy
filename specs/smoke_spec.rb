@@ -9,7 +9,7 @@ require "workflow/validator"
 require "workflow/printer"
 require "workflow/graph/node"
 require "workflow/graph/edge"
-require "workflow/graph/loader"
+require "workflow/graph/repository"
 require "workflow/ast/nodes/expression"
 require "workflow/ast/operators/operator"
 require "workflow/ast/operators/logical_operator"
@@ -35,7 +35,8 @@ class SmokeTest < Minitest::Test
   def test_graph_classes_defined
     assert defined?(Workflow::Graph::Node)
     assert defined?(Workflow::Graph::Edge)
-    assert defined?(Workflow::Graph::Loader)
+    assert defined?(Workflow::Graph::Repository)
+    assert defined?(Workflow::Graph::Definition)
   end
 
   def test_ast_classes_defined

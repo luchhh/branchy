@@ -3,32 +3,30 @@
 
 require "sorbet-runtime"
 require "set"
-require_relative "graph/node"
-require_relative "graph/edge"
+require_relative "graph/definition"
 
 module Workflow
   class Printer
     extend T::Sig
 
-    sig { params(nodes: T::Array[Graph::Node], edges: T::Array[Graph::Edge]).void }
-    def initialize(nodes:, edges:)
-      @nodes = T.let(nodes, T::Array[Graph::Node])
-      @edges = T.let(edges, T::Array[Graph::Edge])
+    sig { params(graph: Graph::Definition).void }
+    def initialize(graph:)
+      @graph = T.let(graph, Graph::Definition)
     end
 
     sig { void }
     def print_structure
-      entry = @nodes.find { |n| n.type == "trigger" }
+      entry = @graph.nodes.find { |n| n.type == "trigger" }
       unless entry
         puts "(no trigger node found)"
         return
       end
 
       node_map = T.let({}, T::Hash[String, Graph::Node])
-      @nodes.each { |n| node_map[n.id] = n }
+      @graph.nodes.each { |n| node_map[n.id] = n }
 
       edge_map = T.let({}, T::Hash[String, T::Array[Graph::Edge]])
-      @edges.each do |e|
+      @graph.edges.each do |e|
         (edge_map[e.from] ||= []) << e
       end
 
