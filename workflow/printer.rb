@@ -3,15 +3,15 @@
 
 require "sorbet-runtime"
 require "set"
-require_relative "graph/definition"
+require_relative "graph/blueprint"
 
 module Workflow
   class Printer
     extend T::Sig
 
-    sig { params(graph: Graph::Definition).void }
+    sig { params(graph: Graph::Blueprint).void }
     def initialize(graph:)
-      @graph = T.let(graph, Graph::Definition)
+      @graph = T.let(graph, Graph::Blueprint)
     end
 
     sig { void }

@@ -38,7 +38,7 @@ class RepositoryTest < Minitest::Test
   # --- returns a Definition ---
 
   def test_returns_definition
-    assert_instance_of Workflow::Graph::Definition, graph
+    assert_instance_of Workflow::Graph::Blueprint, graph
   end
 
   def test_entry_node_id

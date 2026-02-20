@@ -3,7 +3,7 @@
 
 require "sorbet-runtime"
 require "json"
-require_relative "definition"
+require_relative "blueprint"
 
 module Workflow
   module Graph
@@ -15,7 +15,7 @@ module Workflow
         @workflows_dir = T.let(workflows_dir, String)
       end
 
-      sig { params(company_id: String).returns(Definition) }
+      sig { params(company_id: String).returns(Blueprint) }
       def by_company_id(company_id)
         path = File.join(@workflows_dir, "#{company_id}.json")
         raw  = T.cast(JSON.parse(File.read(path)), T::Hash[String, T.untyped])
@@ -36,7 +36,7 @@ module Workflow
           )
         end
 
-        Definition.new(
+        Blueprint.new(
           nodes:         nodes,
           edges:         edges,
           entry_node_id: T.cast(raw.fetch("entry_node_id"), String)

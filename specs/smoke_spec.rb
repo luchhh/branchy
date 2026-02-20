@@ -36,7 +36,7 @@ class SmokeTest < Minitest::Test
     assert defined?(Workflow::Graph::Node)
     assert defined?(Workflow::Graph::Edge)
     assert defined?(Workflow::Graph::Repository)
-    assert defined?(Workflow::Graph::Definition)
+    assert defined?(Workflow::Graph::Blueprint)
   end
 
   def test_ast_classes_defined

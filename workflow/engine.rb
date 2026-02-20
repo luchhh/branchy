@@ -4,7 +4,7 @@
 require "sorbet-runtime"
 require_relative "manifest"
 require_relative "validator"
-require_relative "graph/definition"
+require_relative "graph/blueprint"
 require_relative "ast/nodes/expression"
 require_relative "ast/evaluator"
 
@@ -12,10 +12,10 @@ module Workflow
   class Engine
     extend T::Sig
 
-    sig { params(manifest: Manifest, graph: Graph::Definition).void }
+    sig { params(manifest: Manifest, graph: Graph::Blueprint).void }
     def initialize(manifest:, graph:)
       @manifest = T.let(manifest, Manifest)
-      @graph    = T.let(graph,    Graph::Definition)
+      @graph    = T.let(graph,    Graph::Blueprint)
     end
 
     sig { params(event_payload: T::Hash[String, T.untyped]).returns(T::Array[String]) }

@@ -7,7 +7,7 @@ require_relative "edge"
 
 module Workflow
   module Graph
-    class Definition < T::Struct
+    class Blueprint < T::Struct
       const :nodes,         T::Array[Node]
       const :edges,         T::Array[Edge]
       const :entry_node_id, String

@@ -7,11 +7,11 @@ require "workflow/printer"
 class PrinterTest < Minitest::Test
   Node       = Workflow::Graph::Node
   Edge       = Workflow::Graph::Edge
-  Definition = Workflow::Graph::Definition
+  Blueprint  = Workflow::Graph::Blueprint
   Printer    = Workflow::Printer
 
   def graph
-    Definition.new(
+    Blueprint.new(
       nodes: [
         Node.new(id: "start",         type: "trigger",   data: {}),
         Node.new(id: "check",         type: "condition", data: {
@@ -98,13 +98,13 @@ class PrinterTest < Minitest::Test
       Edge.new(from: "gate",  to: "act",    label: "case:both"),
       Edge.new(from: "gate",  to: "fallbk", label: "else")
     ]
-    g = Definition.new(nodes: [entry, gate, act, fallbk], edges: es, entry_node_id: "start")
+    g = Blueprint.new(nodes: [entry, gate, act, fallbk], edges: es, entry_node_id: "start")
     p = Printer.new(graph: g)
     assert_output(/x > 1 AND y < 10/) { p.print_structure }
   end
 
   def test_print_structure_no_trigger_node_prints_message
-    p = Printer.new(graph: Definition.new(nodes: [], edges: [], entry_node_id: ""))
+    p = Printer.new(graph: Blueprint.new(nodes: [], edges: [], entry_node_id: ""))
     assert_output(/no trigger/) { p.print_structure }
   end
 
