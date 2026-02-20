@@ -27,39 +27,46 @@ module Workflow
       validator = Validator.new(nodes: nodes, edges: edges, manifest: @manifest, entry_node_id: entry)
       raise ArgumentError, "Invalid workflow: #{validator.errors.join("; ")}" unless validator.valid?
 
-      context = @manifest.prepare_context(event_payload)
+      context  = @manifest.prepare_context(event_payload)
+      node_map = T.let(nodes.to_h { |n| [n.id, n] }, T::Hash[String, Graph::Node])
 
-      node_map = T.let({}, T::Hash[String, Graph::Node])
-      nodes.each { |n| node_map[n.id] = n }
-
-      trace      = T.let([], T::Array[String])
-      current_id = T.let(entry, T.nilable(String))
-
-      while current_id
-        node       = T.must(node_map[T.must(current_id)])
-        current_id = step(node: node, edges: edges, context: context, trace: trace)
-      end
-
-      trace
+      traverse(entry, node_map, edges, context)
     end
 
     private
 
     sig do
       params(
+        current_id: T.nilable(String),
+        node_map:   T::Hash[String, Graph::Node],
+        edges:      T::Array[Graph::Edge],
+        context:    T::Hash[String, T.untyped]
+      ).returns(T::Array[String])
+    end
+    def traverse(current_id, node_map, edges, context)
+      return [] unless current_id
+
+      node = node_map[current_id]
+      return [] unless node
+
+      next_id, trace_entry = step(node: node, edges: edges, context: context)
+      [T.cast(trace_entry, String)] + traverse(next_id, node_map, edges, context)
+    end
+
+    sig do
+      params(
         node:    Graph::Node,
         edges:   T::Array[Graph::Edge],
-        context: T::Hash[String, T.untyped],
-        trace:   T::Array[String]
-      ).returns(T.nilable(String))
+        context: T::Hash[String, T.untyped]
+      ).returns([T.nilable(String), String])
     end
-    def step(node:, edges:, context:, trace:)
+    def step(node:, edges:, context:)
       outgoing = edges.select { |e| e.from == node.id }
 
       case node.type
       when "trigger"
-        trace << "[trigger] #{node.id}"
-        outgoing.find { |e| e.label == "next" }&.to
+        [outgoing.find { |e| e.label == "next" }&.to,
+         "[trigger] #{node.id}"]
 
       when "condition"
         cases   = T.cast(node.data["cases"], T::Array[T::Hash[String, T.untyped]])
@@ -70,11 +77,11 @@ module Workflow
 
         if matched
           case_id = T.cast(matched["case_id"], String)
-          trace << "[condition] #{node.id} → case:#{case_id}"
-          outgoing.find { |e| e.label == "case:#{case_id}" }&.to
+          [outgoing.find { |e| e.label == "case:#{case_id}" }&.to,
+           "[condition] #{node.id} → case:#{case_id}"]
         else
-          trace << "[condition] #{node.id} → else"
-          outgoing.find { |e| e.label == "else" }&.to
+          [outgoing.find { |e| e.label == "else" }&.to,
+           "[condition] #{node.id} → else"]
         end
 
       when "action"
@@ -82,8 +89,8 @@ module Workflow
         params        = T.cast(node.data.fetch("params", {}), T::Hash[String, T.untyped])
         handler_class = @manifest.handlers.fetch(handler_id)
         handler_class.new.call(context: context, params: params)
-        trace << "[action] #{node.id} (#{handler_id})"
-        outgoing.find { |e| e.label == "next" }&.to
+        [outgoing.find { |e| e.label == "next" }&.to,
+         "[action] #{node.id} (#{handler_id})"]
 
       else
         raise ArgumentError, "Unknown node type: #{node.type.inspect}"
